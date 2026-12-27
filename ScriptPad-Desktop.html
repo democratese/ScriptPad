@@ -1,0 +1,2379 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ScriptPad Desktop — Offline Screenwriting Studio</title>
+  <style>
+    :root {
+      --bg: #efede8;
+      --bg-sidebar: #e6e3dc;
+      --surface: #fcfbf7;
+      --surface-elevated: #ffffff;
+      --surface-hover: #f2efe8;
+      --text: #1c1b18;
+      --text-muted: #5b564d;
+      --border: #d5cfc3;
+      --primary: #1f4e5f;
+      --primary-hover: #173c49;
+      --primary-soft: #cde7f0;
+      --secondary: #8c4a32;
+      --danger: #b3261e;
+      --paper: #ffffff;
+      --paper-shadow: 0 4px 24px rgba(0, 0, 0, 0.08);
+      --focus-ring: rgba(31, 78, 95, 0.25);
+      --mono: "Courier Prime", "Courier New", Courier, monospace;
+      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+    }
+
+    [data-theme="dark"] {
+      --bg: #121417;
+      --bg-sidebar: #181a1f;
+      --surface: #1e2127;
+      --surface-elevated: #252932;
+      --surface-hover: #2a2f3a;
+      --text: #eae7e0;
+      --text-muted: #9e9a8f;
+      --border: #333842;
+      --primary: #8acce0;
+      --primary-hover: #a7dced;
+      --primary-soft: #1a3b47;
+      --secondary: #ffb59d;
+      --danger: #f28b82;
+      --paper: #1b1e24;
+      --paper-shadow: 0 6px 28px rgba(0, 0, 0, 0.45);
+      --focus-ring: rgba(138, 204, 224, 0.25);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { height: 100%; overflow: hidden; font-family: var(--sans); background: var(--bg); color: var(--text); }
+
+    /* Layout */
+    .app-shell {
+      display: grid;
+      grid-template-rows: 54px 1fr 30px;
+      height: 100vh;
+      width: 100vw;
+    }
+
+    /* Top Bar */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 16px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      gap: 12px;
+      z-index: 20;
+    }
+    .topbar-left, .topbar-center, .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 700;
+      font-size: 15px;
+      letter-spacing: -0.2px;
+      color: var(--primary);
+      padding-right: 8px;
+      border-right: 1px solid var(--border);
+    }
+    .brand-badge {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 99px;
+      background: var(--primary-soft);
+      color: var(--primary);
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+    }
+    .active-title-wrap {
+      display: flex;
+      flex-direction: column;
+      max-width: 260px;
+    }
+    .active-title {
+      font-family: var(--mono);
+      font-weight: 700;
+      font-size: 13px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      cursor: pointer;
+    }
+    .active-meta {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    /* Segmented Tabs */
+    .tab-group {
+      display: inline-flex;
+      background: var(--bg);
+      padding: 3px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+    }
+    .tab-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 12.5px;
+      font-weight: 600;
+      padding: 5px 14px;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .tab-btn:hover { color: var(--text); }
+    .tab-btn.active {
+      background: var(--surface-elevated);
+      color: var(--primary);
+      box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      border: 1px solid var(--border);
+      background: var(--surface-elevated);
+      color: var(--text);
+      font-size: 12.5px;
+      font-weight: 600;
+      padding: 6px 11px;
+      border-radius: 7px;
+      cursor: pointer;
+      transition: background 0.12s, border-color 0.12s;
+      white-space: nowrap;
+    }
+    .btn:hover { background: var(--surface-hover); }
+    .btn-primary {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+    }
+    [data-theme="dark"] .btn-primary { color: #05202a; }
+    .btn-primary:hover { background: var(--primary-hover); border-color: var(--primary-hover); }
+    .btn-danger { color: var(--danger); }
+    .btn-icon { padding: 6px 8px; }
+    .btn-sm { padding: 4px 8px; font-size: 11.5px; }
+
+    /* Workspace Grid */
+    .workspace {
+      display: grid;
+      grid-template-columns: 270px 1fr;
+      overflow: hidden;
+      min-height: 0;
+    }
+    .workspace.sidebar-collapsed {
+      grid-template-columns: 0 1fr;
+    }
+
+    /* Left Sidebar */
+    .sidebar {
+      background: var(--bg-sidebar);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      min-width: 0;
+    }
+    .sidebar-section {
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+    }
+    .sidebar-section.projects-sec {
+      max-height: 42%;
+      border-bottom: 1px solid var(--border);
+    }
+    .sidebar-section.scenes-sec {
+      flex: 1;
+    }
+    .sidebar-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 12px 8px;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: var(--text-muted);
+    }
+    .sidebar-list {
+      overflow-y: auto;
+      padding: 0 8px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .project-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 10px;
+      border-radius: 8px;
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition: background 0.12s;
+      gap: 6px;
+    }
+    .project-item:hover { background: var(--surface-hover); }
+    .project-item.active {
+      background: var(--surface-elevated);
+      border-color: var(--primary);
+    }
+    .project-item-info { min-width: 0; flex: 1; }
+    .project-item-title {
+      font-family: var(--mono);
+      font-size: 12px;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .project-item-sub {
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+    .project-item-actions {
+      display: flex;
+      gap: 2px;
+      opacity: 0;
+      transition: opacity 0.12s;
+    }
+    .project-item:hover .project-item-actions,
+    .project-item.active .project-item-actions { opacity: 1; }
+    .mini-icon-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      cursor: pointer;
+      padding: 3px 5px;
+      border-radius: 5px;
+      font-size: 12px;
+    }
+    .mini-icon-btn:hover { background: var(--border); color: var(--text); }
+    .mini-icon-btn.danger:hover { color: var(--danger); }
+
+    .scene-nav-item {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+      padding: 7px 9px;
+      border-radius: 7px;
+      cursor: pointer;
+      font-size: 12px;
+      border-left: 3px solid transparent;
+    }
+    .scene-nav-item:hover { background: var(--surface-hover); }
+    .scene-nav-num {
+      font-weight: 700;
+      color: var(--primary);
+      font-size: 11px;
+      min-width: 22px;
+    }
+    .scene-nav-text {
+      font-family: var(--mono);
+      font-size: 11.5px;
+      flex: 1;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .scene-nav-len {
+      font-size: 10.5px;
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+
+    /* Main Content Area */
+    .main-pane {
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      min-height: 0;
+      position: relative;
+    }
+
+    /* Editor Formatting Bar */
+    .format-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 16px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .element-pills {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-wrap: wrap;
+    }
+    .el-pill {
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text-muted);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 5px 10px;
+      border-radius: 6px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .el-pill:hover { background: var(--surface-hover); color: var(--text); }
+    .el-pill.active {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+    }
+    [data-theme="dark"] .el-pill.active { color: #05202a; }
+    .el-pill kbd {
+      font-family: var(--sans);
+      font-size: 10px;
+      opacity: 0.7;
+    }
+
+    /* Script Canvas */
+    .canvas-scroll {
+      flex: 1;
+      overflow-y: auto;
+      padding: 28px 24px 120px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    .paper-sheet {
+      width: 100%;
+      max-width: 816px; /* US Letter 8.5" at 96dpi */
+      min-height: 1056px;
+      background: var(--paper);
+      box-shadow: var(--paper-shadow);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 72px 96px 96px 144px; /* 1" top, 1" right, 1.5" left */
+      position: relative;
+    }
+    @media (max-width: 1024px) {
+      .paper-sheet { padding: 48px 36px 72px 56px; }
+    }
+
+    /* Script Blocks (Hollywood Courier 12pt proportions) */
+    .script-block-wrap {
+      position: relative;
+      margin-bottom: 2px;
+      border-radius: 4px;
+      transition: background 0.1s;
+    }
+    .script-block-wrap.focused {
+      background: var(--focus-ring);
+    }
+    .script-block-badge {
+      position: absolute;
+      left: -130px;
+      top: 4px;
+      width: 118px;
+      text-align: right;
+      font-family: var(--sans);
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      color: var(--text-muted);
+      opacity: 0;
+      pointer-events: none;
+      user-select: none;
+    }
+    .script-block-wrap.focused .script-block-badge,
+    .script-block-wrap[data-type="SCENE_HEADING"] .script-block-badge {
+      opacity: 0.85;
+    }
+    .script-block-wrap[data-type="SCENE_HEADING"] .script-block-badge {
+      color: var(--primary);
+    }
+
+    .script-input {
+      width: 100%;
+      border: none;
+      outline: none;
+      resize: none;
+      overflow: hidden;
+      background: transparent;
+      color: var(--text);
+      font-family: var(--mono);
+      font-size: 15px; /* ~12pt at 96dpi */
+      line-height: 1.35;
+      padding: 3px 4px;
+      display: block;
+    }
+    .script-input::placeholder {
+      color: var(--text-muted);
+      opacity: 0.45;
+    }
+
+    /* Element-specific screenplay indentation inside the 6" content column */
+    .script-block-wrap[data-type="SCENE_HEADING"] {
+      margin-top: 22px;
+      margin-bottom: 6px;
+    }
+    .script-block-wrap[data-type="SCENE_HEADING"]:first-child { margin-top: 0; }
+    .script-block-wrap[data-type="SCENE_HEADING"] .script-input {
+      font-weight: 700;
+      text-transform: uppercase;
+    }
+
+    .script-block-wrap[data-type="ACTION"] {
+      margin-top: 10px;
+    }
+
+    .script-block-wrap[data-type="CHARACTER"] {
+      margin-top: 14px;
+      padding-left: 36.6%; /* 2.2" inside 6" column => 3.7" from paper edge */
+    }
+    .script-block-wrap[data-type="CHARACTER"] .script-input {
+      text-transform: uppercase;
+      font-weight: 600;
+    }
+
+    .script-block-wrap[data-type="PARENTHETICAL"] {
+      margin-top: 0;
+      padding-left: 26.6%; /* 1.6" inside 6" column => 3.1" from edge */
+      padding-right: 31.6%;
+    }
+    .script-block-wrap[data-type="PARENTHETICAL"] .script-input {
+      font-style: italic;
+    }
+
+    .script-block-wrap[data-type="DIALOGUE"] {
+      margin-top: 0;
+      padding-left: 16.6%; /* 1.0" inside 6" column => 2.5" from edge */
+      padding-right: 25%;  /* 3.5" wide */
+    }
+
+    .script-block-wrap[data-type="TRANSITION"] {
+      margin-top: 12px;
+      padding-left: 58%;
+    }
+    .script-block-wrap[data-type="TRANSITION"] .script-input {
+      text-align: right;
+      text-transform: uppercase;
+      font-weight: 600;
+    }
+
+    .script-block-wrap[data-type="SHOT"] {
+      margin-top: 12px;
+    }
+    .script-block-wrap[data-type="SHOT"] .script-input {
+      font-weight: 700;
+      text-transform: uppercase;
+    }
+
+    /* Autocomplete Popover */
+    .autocomplete-box {
+      position: absolute;
+      left: 0;
+      top: 100%;
+      z-index: 30;
+      background: var(--surface-elevated);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.16);
+      min-width: 240px;
+      max-width: 420px;
+      overflow: hidden;
+      margin-top: 2px;
+    }
+    .autocomplete-item {
+      padding: 7px 12px;
+      font-family: var(--mono);
+      font-size: 12.5px;
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .autocomplete-item:hover,
+    .autocomplete-item.selected {
+      background: var(--primary-soft);
+      color: var(--primary);
+      font-weight: 700;
+    }
+
+    /* Index Cards Corkboard */
+    .cards-view {
+      flex: 1;
+      overflow-y: auto;
+      padding: 24px;
+    }
+    .cards-toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 18px;
+    }
+    .cards-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+      gap: 16px;
+    }
+    .index-card {
+      background: var(--surface-elevated);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+      display: flex;
+      flex-direction: column;
+      transition: transform 0.12s, box-shadow 0.12s;
+    }
+    .index-card.drag-over {
+      border: 2px dashed var(--primary);
+      transform: scale(1.01);
+    }
+    .index-card-stripe { height: 7px; width: 100%; }
+    .index-card-body { padding: 14px; display: flex; flex-direction: column; gap: 8px; flex: 1; }
+    .index-card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .scene-badge {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 6px;
+    }
+    .index-card-heading {
+      font-family: var(--mono);
+      font-weight: 700;
+      font-size: 13.5px;
+      cursor: pointer;
+    }
+    .index-card-heading:hover { color: var(--primary); text-decoration: underline; }
+    .index-card-summary {
+      font-size: 12.5px;
+      color: var(--text-muted);
+      line-height: 1.45;
+      flex: 1;
+    }
+    .pill-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin-top: 4px;
+    }
+    .chip {
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: 99px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+    }
+    .chip.clickable {
+      cursor: pointer;
+      background: var(--primary-soft);
+      border-color: transparent;
+      color: var(--primary);
+      font-weight: 600;
+    }
+    .chip.clickable:hover { opacity: 0.85; }
+
+    /* Breakdown View */
+    .breakdown-view {
+      flex: 1;
+      overflow-y: auto;
+      padding: 24px 32px;
+      max-width: 1100px;
+      width: 100%;
+      margin: 0 auto;
+    }
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+      gap: 12px;
+      margin-bottom: 24px;
+    }
+    .stat-card {
+      background: var(--surface-elevated);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+      text-align: center;
+    }
+    .stat-val {
+      font-size: 24px;
+      font-weight: 700;
+      color: var(--primary);
+    }
+    .stat-lbl {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 3px;
+    }
+    .breakdown-cols {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+    }
+    @media (max-width: 820px) {
+      .breakdown-cols { grid-template-columns: 1fr; }
+    }
+    .breakdown-panel {
+      background: var(--surface-elevated);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+    }
+    .breakdown-panel h3 {
+      font-size: 15px;
+      margin-bottom: 12px;
+    }
+    .breakdown-row {
+      padding: 10px 0;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .breakdown-row:last-child { border-bottom: none; }
+    .breakdown-row-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: var(--mono);
+      font-weight: 700;
+      font-size: 13px;
+    }
+
+    /* Status Bar */
+    .statusbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 14px;
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      font-size: 11.5px;
+      color: var(--text-muted);
+    }
+    .status-shortcuts { display: flex; gap: 14px; }
+    .status-shortcuts kbd {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 0 4px;
+      font-size: 10.5px;
+      font-family: var(--sans);
+    }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.48);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+      padding: 16px;
+    }
+    .modal-backdrop.hidden { display: none; }
+    .modal {
+      background: var(--surface-elevated);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      width: 100%;
+      max-width: 480px;
+      padding: 20px;
+      box-shadow: 0 16px 48px rgba(0,0,0,0.25);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .modal h2 { font-size: 17px; }
+    .field { display: flex; flex-direction: column; gap: 5px; }
+    .field label { font-size: 12px; font-weight: 600; color: var(--text-muted); }
+    .field input, .field textarea {
+      width: 100%;
+      padding: 8px 10px;
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      font-size: 13px;
+    }
+    .field textarea { resize: vertical; min-height: 64px; }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 4px; }
+    .color-swatches { display: flex; gap: 8px; }
+    .swatch {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      cursor: pointer;
+      border: 2px solid transparent;
+    }
+    .swatch.selected { border-color: var(--text); transform: scale(1.1); }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 44px;
+      right: 20px;
+      background: var(--primary);
+      color: #fff;
+      padding: 10px 16px;
+      border-radius: 9px;
+      font-size: 13px;
+      font-weight: 600;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.2);
+      z-index: 200;
+      opacity: 0;
+      transform: translateY(10px);
+      pointer-events: none;
+      transition: all 0.2s ease;
+    }
+    [data-theme="dark"] .toast { color: #05202a; }
+    .toast.show { opacity: 1; transform: translateY(0); }
+
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Bar -->
+    <header class="topbar">
+      <div class="topbar-left">
+        <button class="btn btn-icon" id="btnToggleSidebar" title="Toggle Sidebar">☰</button>
+        <div class="brand">
+          <span>ScriptPad</span>
+          <span class="brand-badge">Desktop Offline</span>
+        </div>
+        <div class="active-title-wrap" id="btnOpenTitlePage" title="Click to edit Title Page">
+          <div class="active-title" id="topbarTitle">UNTITLED</div>
+          <div class="active-meta" id="topbarMeta">~1 pg • 0 scenes • Saved locally</div>
+        </div>
+      </div>
+
+      <div class="topbar-center">
+        <div class="tab-group">
+          <button class="tab-btn active" data-tab="SCRIPT">Script</button>
+          <button class="tab-btn" data-tab="CARDS">Index Cards</button>
+          <button class="tab-btn" data-tab="BREAKDOWN">Breakdown</button>
+        </div>
+      </div>
+
+      <div class="topbar-right">
+        <button class="btn" id="btnTitlePage">Title Page</button>
+        <button class="btn" id="btnBackupJson" title="Export Android-compatible .json backup">Backup .json</button>
+        <button class="btn btn-primary" id="btnExportPdf" title="Export Hollywood-standard US Letter 12pt Courier PDF (Ctrl+P)">Export PDF</button>
+        <button class="btn btn-icon" id="btnToggleTheme" title="Toggle Dark / Light Theme">◐</button>
+      </div>
+    </header>
+
+    <!-- Workspace -->
+    <div class="workspace" id="workspaceGrid">
+      <!-- Left Sidebar -->
+      <aside class="sidebar">
+        <div class="sidebar-section projects-sec">
+          <div class="sidebar-header">
+            <span>Projects</span>
+            <div style="display:flex;gap:4px;">
+              <button class="btn btn-sm" id="btnImportJson" title="Import .json backup">Import</button>
+              <button class="btn btn-sm btn-primary" id="btnNewProject">+ New</button>
+            </div>
+          </div>
+          <div class="sidebar-list" id="projectsList"></div>
+        </div>
+
+        <div class="sidebar-section scenes-sec">
+          <div class="sidebar-header">
+            <span>Scene Navigator</span>
+            <span id="sceneCountBadge">0</span>
+          </div>
+          <div class="sidebar-list" id="sceneNavList"></div>
+        </div>
+      </aside>
+
+      <!-- Main Pane -->
+      <main class="main-pane">
+        <!-- Script Editor Tab -->
+        <section id="tabScript" style="display:flex;flex-direction:column;flex:1;min-height:0;">
+          <div class="format-bar">
+            <div class="element-pills" id="elementTypePills"></div>
+            <div style="display:flex;gap:6px;">
+              <button class="btn btn-sm" id="btnCycleType" title="Cycle active block type (Tab)">Tab ↹</button>
+              <button class="btn btn-sm" id="btnInsertBlock" title="Insert next block (Enter)">+ Block</button>
+              <button class="btn btn-sm btn-danger" id="btnDeleteBlock" title="Delete focused block">Delete</button>
+            </div>
+          </div>
+          <div class="canvas-scroll" id="canvasScroll">
+            <div class="paper-sheet" id="paperSheet"></div>
+          </div>
+        </section>
+
+        <!-- Index Cards Tab -->
+        <section id="tabCards" class="cards-view hidden">
+          <div class="cards-toolbar">
+            <div>
+              <h2 style="font-size:18px;">Index Cards / Beat Board</h2>
+              <p style="font-size:12.5px;color:var(--text-muted);margin-top:2px;">
+                Drag and drop cards (or use arrows) to reorder entire scenes in your screenplay.
+              </p>
+            </div>
+            <button class="btn btn-primary" id="btnAddSceneCard">+ Add Scene Card</button>
+          </div>
+          <div class="cards-grid" id="cardsGrid"></div>
+        </section>
+
+        <!-- Breakdown Tab -->
+        <section id="tabBreakdown" class="breakdown-view hidden"></section>
+      </main>
+    </div>
+
+    <!-- Bottom Status Bar -->
+    <footer class="statusbar">
+      <div id="statusLeft">100% Offline • Stored in Browser LocalStorage • Compatible with ScriptPad Android (.json)</div>
+      <div class="status-shortcuts">
+        <span><kbd>Enter</kbd> Next Block</span>
+        <span><kbd>Tab</kbd> Cycle Type</span>
+        <span><kbd>Ctrl</kbd>+<kbd>1–7</kbd> Set Element</span>
+        <span><kbd>Ctrl</kbd>+<kbd>P</kbd> Export PDF</span>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Hidden file input for JSON backup import -->
+  <input type="file" id="jsonFileInput" accept=".json,application/json" class="hidden" />
+
+  <!-- Modal Backdrop -->
+  <div class="modal-backdrop hidden" id="modalBackdrop">
+    <div class="modal" id="modalContent"></div>
+  </div>
+
+  <!-- Toast -->
+  <div class="toast" id="toast"></div>
+
+  <script>
+    /* =========================================================================
+       ScriptPad Desktop — 100% Offline Single-File Screenwriting Studio
+       Includes:
+       - Room-compatible JSON Backup v1 schema (interoperable with Android app)
+       - ScriptAnalyzer (Scene/Character/Location breakdown + Autocomplete)
+       - Hollywood / WGA ScreenplayPaginator (US Letter, 12pt Courier, 54 lines/pg,
+         orphan protection, (MORE) / (CONT'D) dialogue page-break splitting)
+       - Pure-JS PDF 1.4 Binary Writer (zero external libraries!)
+       ========================================================================= */
+
+    const STORAGE_KEY = "scriptpad_desktop_v1_projects";
+    const THEME_KEY = "scriptpad_desktop_v1_theme";
+
+    const INDEX_CARD_COLORS = [
+      "#3D5A80", "#2A9D8F", "#E76F51", "#E9C46A", "#6D597A", "#588157"
+    ];
+
+    const ELEMENT_TYPES = [
+      { id: "SCENE_HEADING", label: "Scene", full: "Scene Heading", placeholder: "INT. LOCATION - DAY", allCaps: true, key: "1" },
+      { id: "ACTION", label: "Action", full: "Action", placeholder: "Describe the action...", allCaps: false, key: "2" },
+      { id: "CHARACTER", label: "Char", full: "Character", placeholder: "CHARACTER NAME", allCaps: true, key: "3" },
+      { id: "DIALOGUE", label: "Dial", full: "Dialogue", placeholder: "Spoken dialogue...", allCaps: false, key: "4" },
+      { id: "PARENTHETICAL", label: "Paren", full: "Parenthetical", placeholder: "(beat)", allCaps: false, key: "5" },
+      { id: "TRANSITION", label: "Trans", full: "Transition", placeholder: "CUT TO:", allCaps: true, key: "6" },
+      { id: "SHOT", label: "Shot", full: "Shot", placeholder: "CLOSE ON...", allCaps: true, key: "7" }
+    ];
+
+    const TYPE_MAP = Object.fromEntries(ELEMENT_TYPES.map(t => [t.id, t]));
+
+    function nextOnEnter(type) {
+      switch (type) {
+        case "SCENE_HEADING": return "ACTION";
+        case "ACTION": return "ACTION";
+        case "CHARACTER": return "DIALOGUE";
+        case "PARENTHETICAL": return "DIALOGUE";
+        case "DIALOGUE": return "ACTION";
+        case "TRANSITION": return "SCENE_HEADING";
+        case "SHOT": return "ACTION";
+        default: return "ACTION";
+      }
+    }
+
+    function nextOnTab(type, reverse = false) {
+      if (reverse) {
+        const order = ["SCENE_HEADING", "ACTION", "CHARACTER", "PARENTHETICAL", "DIALOGUE", "TRANSITION", "SHOT"];
+        const idx = order.indexOf(type);
+        return order[(idx - 1 + order.length) % order.length];
+      }
+      switch (type) {
+        case "SCENE_HEADING": return "ACTION";
+        case "ACTION": return "CHARACTER";
+        case "CHARACTER": return "PARENTHETICAL";
+        case "PARENTHETICAL": return "DIALOGUE";
+        case "DIALOGUE": return "CHARACTER";
+        case "TRANSITION": return "SCENE_HEADING";
+        case "SHOT": return "ACTION";
+        default: return "ACTION";
+      }
+    }
+
+    function colorHexIntToCss(hexNum, fallbackIdx = 0) {
+      if (typeof hexNum === "string" && hexNum.startsWith("#")) return hexNum;
+      if (typeof hexNum === "number") {
+        return "#" + (hexNum & 0xFFFFFF).toString(16).padStart(6, "0").toUpperCase();
+      }
+      return INDEX_CARD_COLORS[fallbackIdx % INDEX_CARD_COLORS.length];
+    }
+
+    function cssToColorHexInt(css) {
+      if (!css || !css.startsWith("#")) return 0xFF3D5A80;
+      return parseInt("FF" + css.slice(1), 16);
+    }
+
+    /* =========================================================================
+       ScriptAnalyzer (matches Android Kotlin ScriptAnalyzer)
+       ========================================================================= */
+    const ScriptAnalyzer = (() => {
+      const SCENE_PREFIXES = ["INT./EXT. ", "EXT./INT. ", "I/E. ", "INT. ", "EXT. "];
+      const TIME_SUFFIXES = [
+        " - DAY", " - NIGHT", " - CONTINUOUS", " - LATER",
+        " - MOMENTS LATER", " - DAWN", " - DUSK", " - MORNING", " - EVENING"
+      ];
+      const CHAR_EXTS = [" (V.O.)", " (O.S.)", " (CONT'D)", " (O.C.)"];
+      const TRANSITIONS = [
+        "CUT TO:", "SMASH CUT TO:", "MATCH CUT TO:", "DISSOLVE TO:",
+        "FADE IN:", "FADE OUT.", "FADE TO BLACK.", "INTERCUT:"
+      ];
+
+      function parseSceneHeading(raw) {
+        const upper = (raw || "").trim().toUpperCase();
+        if (!upper) return { intExt: "", location: "", timeOfDay: "" };
+        const matched = SCENE_PREFIXES.find(p => upper.startsWith(p.trim()));
+        const intExt = matched ? matched.trim().replace(/\.$/, "") : "";
+        let after = matched ? upper.slice(matched.trim().length).replace(/^[.\s]+/, "") : upper;
+        const dashIdx = after.lastIndexOf(" - ");
+        if (dashIdx >= 0) {
+          return {
+            intExt,
+            location: after.slice(0, dashIdx).trim(),
+            timeOfDay: after.slice(dashIdx + 3).trim()
+          };
+        }
+        return { intExt, location: after.trim(), timeOfDay: "" };
+      }
+
+      function normalizeCharacterName(raw) {
+        const t = (raw || "").trim().toUpperCase();
+        const p = t.indexOf("(");
+        return (p > 0 ? t.slice(0, p) : t).trim();
+      }
+
+      function estimateElementLines(el) {
+        const charsPerLine = {
+          SCENE_HEADING: 60, ACTION: 60, SHOT: 60,
+          DIALOGUE: 35, PARENTHETICAL: 25, CHARACTER: 38, TRANSITION: 20
+        }[el.type] || 60;
+        const wrapped = Math.max(1, Math.ceil(((el.text || "").length || 1) / charsPerLine));
+        const spacing = el.type === "SCENE_HEADING" ? 2 : (el.type === "DIALOGUE" || el.type === "PARENTHETICAL" ? 0 : 1);
+        return wrapped + spacing;
+      }
+
+      function formatEighths(eighths) {
+        const whole = Math.floor(eighths / 8);
+        const rem = eighths % 8;
+        if (whole === 0) return `${Math.max(1, rem)}/8 pg`;
+        if (rem === 0) return `${whole} pg`;
+        return `${whole} ${rem}/8 pg`;
+      }
+
+      function analyze(elements) {
+        const headingIndices = [];
+        elements.forEach((el, idx) => {
+          if (el.type === "SCENE_HEADING") headingIndices.push(idx);
+        });
+
+        const scenes = headingIndices.map((startIdx, sIdx) => {
+          const endIdx = sIdx + 1 < headingIndices.length ? headingIndices[sIdx + 1] : elements.length;
+          const headingEl = elements[startIdx];
+          const parsed = parseSceneHeading(headingEl.text);
+          const slice = elements.slice(startIdx, endIdx);
+          const charsSet = new Set();
+          let lines = 0;
+          for (const el of slice) {
+            if (el.type === "CHARACTER" && el.text.trim()) {
+              charsSet.add(normalizeCharacterName(el.text));
+            }
+            lines += estimateElementLines(el);
+          }
+          const eighths = Math.max(1, Math.floor((lines / 54) * 8));
+          return {
+            sceneNumber: sIdx + 1,
+            headingElement: headingEl,
+            headingText: headingEl.text.trim() || `UNTITLED SCENE ${sIdx + 1}`,
+            startIndex: startIdx,
+            endIndexExclusive: endIdx,
+            intExt: parsed.intExt,
+            location: parsed.location,
+            timeOfDay: parsed.timeOfDay,
+            characters: Array.from(charsSet),
+            estimatedEighths: eighths,
+            formattedLength: formatEighths(eighths)
+          };
+        });
+
+        const charMap = new Map();
+        let currentSceneNum = 0;
+        for (const el of elements) {
+          if (el.type === "SCENE_HEADING") {
+            currentSceneNum++;
+          } else if (el.type === "CHARACTER" && el.text.trim()) {
+            const name = normalizeCharacterName(el.text);
+            if (!name) continue;
+            if (!charMap.has(name)) charMap.set(name, { name, dialogueCount: 0, scenes: new Set() });
+            const entry = charMap.get(name);
+            entry.dialogueCount++;
+            if (currentSceneNum > 0) entry.scenes.add(currentSceneNum);
+          }
+        }
+        const characters = Array.from(charMap.values())
+          .map(c => ({ name: c.name, dialogueCount: c.dialogueCount, sceneNumbers: Array.from(c.scenes) }))
+          .sort((a, b) => b.dialogueCount - a.dialogueCount || a.name.localeCompare(b.name));
+
+        const locMap = new Map();
+        let interiorSceneCount = 0;
+        let exteriorSceneCount = 0;
+        for (const sc of scenes) {
+          if (sc.intExt.includes("INT")) interiorSceneCount++;
+          if (sc.intExt.includes("EXT")) exteriorSceneCount++;
+          if (sc.location) {
+            if (!locMap.has(sc.location)) locMap.set(sc.location, { location: sc.location, intExtTags: new Set(), sceneNumbers: [] });
+            const entry = locMap.get(sc.location);
+            if (sc.intExt) entry.intExtTags.add(sc.intExt);
+            entry.sceneNumbers.push(sc.sceneNumber);
+          }
+        }
+        const locations = Array.from(locMap.values())
+          .map(l => ({ location: l.location, intExtTags: Array.from(l.intExtTags), sceneNumbers: l.sceneNumbers }))
+          .sort((a, b) => b.sceneNumbers.length - a.sceneNumbers.length || a.location.localeCompare(b.location));
+
+        return { scenes, characters, locations, interiorSceneCount, exteriorSceneCount };
+      }
+
+      function reorderScene(elements, fromIdx, toIdx) {
+        const scenes = analyze(elements).scenes;
+        if (fromIdx < 0 || fromIdx >= scenes.length || toIdx < 0 || toIdx >= scenes.length || fromIdx === toIdx) {
+          return elements;
+        }
+        const preamble = scenes[0].startIndex > 0 ? elements.slice(0, scenes[0].startIndex) : [];
+        const slices = scenes.map(s => elements.slice(s.startIndex, s.endIndexExclusive));
+        const [moved] = slices.splice(fromIdx, 1);
+        slices.splice(toIdx, 0, moved);
+        return [...preamble, ...slices.flat()];
+      }
+
+      function autocompleteSuggestions(activeType, currentText, allElements) {
+        const upper = (currentText || "").toUpperCase();
+        const trimmed = upper.trim();
+
+        if (activeType === "SCENE_HEADING") {
+          const existingLocs = [...new Set(
+            allElements
+              .filter(e => e.type === "SCENE_HEADING" && e.text.trim())
+              .map(e => parseSceneHeading(e.text).location)
+              .filter(Boolean)
+          )];
+
+          if (!trimmed) return ["INT. ", "EXT. ", "INT./EXT. "];
+          const hasPrefix = SCENE_PREFIXES.some(p => trimmed.startsWith(p.trim()));
+          if (!hasPrefix) {
+            const matches = SCENE_PREFIXES.filter(p => p.startsWith(trimmed));
+            return matches.length ? matches : [`INT. ${trimmed}`, `EXT. ${trimmed}`];
+          }
+          if (!upper.includes(" - ")) {
+            const parsed = parseSceneHeading(upper);
+            const prefix = parsed.intExt ? `${parsed.intExt}. ` : "INT. ";
+            const locMatches = existingLocs
+              .filter(loc => !parsed.location || (loc.startsWith(parsed.location) && loc !== parsed.location))
+              .map(loc => `${prefix}${loc} - `);
+            const timeSugs = parsed.location.length >= 2
+              ? TIME_SUFFIXES.slice(0, 4).map(s => `${currentText.trimEnd()}${s}`)
+              : [];
+            return [...new Set([...locMatches, ...timeSugs])].slice(0, 6);
+          }
+          const base = upper.slice(0, upper.lastIndexOf(" - "));
+          const afterDash = upper.slice(upper.lastIndexOf(" - ") + 3);
+          return TIME_SUFFIXES
+            .map(s => s.slice(3))
+            .filter(t => t.startsWith(afterDash) && t !== afterDash)
+            .map(t => `${base} - ${t}`)
+            .slice(0, 5);
+        }
+
+        if (activeType === "CHARACTER") {
+          const existingChars = [...new Set(
+            allElements
+              .filter(e => e.type === "CHARACTER" && e.text.trim())
+              .map(e => normalizeCharacterName(e.text))
+              .filter(Boolean)
+          )];
+          const charMatches = existingChars.filter(c => !trimmed || (c.startsWith(trimmed) && c !== trimmed));
+          const extMatches = trimmed && !trimmed.includes("(")
+            ? CHAR_EXTS.map(ext => `${trimmed}${ext}`)
+            : [];
+          return [...new Set([...charMatches, ...extMatches])].slice(0, 6);
+        }
+
+        if (activeType === "TRANSITION") {
+          return TRANSITIONS.filter(t => !trimmed || (t.startsWith(trimmed) && t !== trimmed)).slice(0, 5);
+        }
+
+        return [];
+      }
+
+      return { parseSceneHeading, normalizeCharacterName, analyze, reorderScene, autocompleteSuggestions };
+    })();
+
+    /* =========================================================================
+       Hollywood / WGA ScreenplayPaginator & Pure-JS PDF 1.4 Binary Exporter
+       ========================================================================= */
+    const ScreenplayPdfEngine = (() => {
+      const PAGE_W = 612;       // 8.5"
+      const PAGE_H = 792;       // 11.0"
+      const MARGIN_TOP = 72;    // 1.0"
+      const MARGIN_BOTTOM = 72; // 1.0"
+      const LINE_H = 12;        // 12pt Courier = 6 lines/inch
+      const FONT_SIZE = 12;
+      const CHAR_W = 7.2;       // 10 chars/inch for 12pt Courier
+      const LINES_PER_PAGE = 54;
+
+      const LEFT_ACTION_X = 108;      // 1.5"
+      const RIGHT_EDGE_X = 540;       // 7.5"
+      const LEFT_DIALOGUE_X = 180;    // 2.5"
+      const LEFT_PAREN_X = 223.2;     // 3.1"
+      const LEFT_CHARACTER_X = 266.4; // 3.7"
+
+      const MAX_CHARS = {
+        SCENE_HEADING: 60, ACTION: 60, SHOT: 60,
+        CHARACTER: 38, PARENTHETICAL: 25, DIALOGUE: 35, TRANSITION: 24
+      };
+
+      function blankLinesBefore(type) {
+        if (type === "SCENE_HEADING") return 2;
+        if (type === "DIALOGUE" || type === "PARENTHETICAL") return 0;
+        return 1;
+      }
+
+      function prepareText(el) {
+        const trimmed = (el.text || "").trim();
+        if (["SCENE_HEADING", "CHARACTER", "TRANSITION", "SHOT"].includes(el.type)) {
+          return trimmed.toUpperCase();
+        }
+        if (el.type === "PARENTHETICAL") {
+          let s = trimmed.startsWith("(") ? trimmed : "(" + trimmed;
+          if (!s.endsWith(")")) s += ")";
+          return s;
+        }
+        return trimmed;
+      }
+
+      function baseCharacterCue(upperCue) {
+        return upperCue.replace(/\s*\(CONT'?D\)\s*$/, "").trim();
+      }
+
+      function wrapText(text, maxChars) {
+        if (!text) return [""];
+        const result = [];
+        for (const para of text.split("\n")) {
+          if (!para.trim()) { result.push(""); continue; }
+          const words = para.trim().split(/\s+/);
+          let cur = "";
+          for (const word of words) {
+            if (word.length > maxChars) {
+              if (cur) { result.push(cur); cur = ""; }
+              for (let i = 0; i < word.length; i += maxChars) {
+                result.push(word.slice(i, i + maxChars));
+              }
+              continue;
+            }
+            if (!cur) cur = word;
+            else if (cur.length + 1 + word.length <= maxChars) cur += " " + word;
+            else { result.push(cur); cur = word; }
+          }
+          if (cur) result.push(cur);
+        }
+        return result.length ? result : [""];
+      }
+
+      function paginate(project, includeTitlePage = true) {
+        const titlePage = includeTitlePage && (project.title.trim() || project.author.trim()) ? {
+          title: project.title.trim().toUpperCase(),
+          credit: (project.credit || "Written by").trim(),
+          author: (project.author || "").trim(),
+          draftDate: (project.draftDate || "").trim(),
+          contactInfo: (project.contactInfo || "").trim()
+        } : null;
+
+        const nonEmpty = (project.elements || []).filter(e => (e.text || "").trim().length > 0);
+        if (!nonEmpty.length) {
+          return { titlePage, pages: [{ pageNumber: 1, lines: [] }] };
+        }
+
+        const pages = [];
+        let currentLines = [];
+        let cursor = 0;
+        let lastChar = null;
+
+        function finishPage() {
+          pages.push({ pageNumber: pages.length + 1, lines: currentLines });
+          currentLines = [];
+          cursor = 0;
+        }
+
+        function charBlockMinLines(idx) {
+          let extra = 0;
+          const next = nonEmpty[idx + 1];
+          if (!next) return 0;
+          if (next.type === "PARENTHETICAL") {
+            extra += wrapText(prepareText(next), MAX_CHARS.PARENTHETICAL).length;
+            if (nonEmpty[idx + 2]?.type === "DIALOGUE") extra += 1;
+          } else if (next.type === "DIALOGUE") {
+            extra += 1;
+          }
+          return extra;
+        }
+
+        for (let idx = 0; idx < nonEmpty.length; idx++) {
+          const el = nonEmpty[idx];
+          const text = prepareText(el);
+          const wrapped = wrapText(text, MAX_CHARS[el.type] || 60);
+          const blank = cursor === 0 ? 0 : blankLinesBefore(el.type);
+
+          if (el.type === "SCENE_HEADING") {
+            const next = nonEmpty[idx + 1];
+            const nextPeek = next
+              ? blankLinesBefore(next.type) + Math.min(2, wrapText(prepareText(next), MAX_CHARS[next.type] || 60).length)
+              : 0;
+            if (cursor > 0 && cursor + blank + wrapped.length + nextPeek > LINES_PER_PAGE) finishPage();
+            cursor += (cursor === 0 ? 0 : blankLinesBefore(el.type));
+            for (const line of wrapped) {
+              if (cursor >= LINES_PER_PAGE) finishPage();
+              currentLines.push({ text: line, lineIndex: cursor++, x: LEFT_ACTION_X, align: "LEFT", bold: true });
+            }
+            lastChar = null;
+          } else if (el.type === "CHARACTER") {
+            const needed = blank + wrapped.length + charBlockMinLines(idx);
+            if (cursor > 0 && cursor + needed > LINES_PER_PAGE) finishPage();
+            cursor += (cursor === 0 ? 0 : blankLinesBefore(el.type));
+            for (const line of wrapped) {
+              if (cursor >= LINES_PER_PAGE) finishPage();
+              currentLines.push({ text: line, lineIndex: cursor++, x: LEFT_CHARACTER_X, align: "LEFT", bold: false });
+            }
+            lastChar = baseCharacterCue(text);
+          } else if (el.type === "PARENTHETICAL") {
+            const nextDial = nonEmpty[idx + 1]?.type === "DIALOGUE" ? 1 : 0;
+            if (cursor > 0 && cursor + wrapped.length + nextDial > LINES_PER_PAGE) {
+              if (lastChar && cursor < LINES_PER_PAGE) {
+                currentLines.push({ text: "(MORE)", lineIndex: cursor, x: LEFT_CHARACTER_X, align: "LEFT", bold: false });
+              }
+              finishPage();
+              if (lastChar) {
+                currentLines.push({ text: `${lastChar} (CONT'D)`, lineIndex: cursor++, x: LEFT_CHARACTER_X, align: "LEFT", bold: false });
+              }
+            }
+            for (const line of wrapped) {
+              if (cursor >= LINES_PER_PAGE) finishPage();
+              currentLines.push({ text: line, lineIndex: cursor++, x: LEFT_PAREN_X, align: "LEFT", bold: false });
+            }
+          } else if (el.type === "DIALOGUE") {
+            let li = 0;
+            while (li < wrapped.length) {
+              const rem = wrapped.length - li;
+              const space = LINES_PER_PAGE - cursor;
+              if (rem <= space) {
+                while (li < wrapped.length) {
+                  currentLines.push({ text: wrapped[li++], lineIndex: cursor++, x: LEFT_DIALOGUE_X, align: "LEFT", bold: false });
+                }
+              } else if (space >= 2) {
+                const fit = space - 1;
+                for (let k = 0; k < fit; k++) {
+                  currentLines.push({ text: wrapped[li++], lineIndex: cursor++, x: LEFT_DIALOGUE_X, align: "LEFT", bold: false });
+                }
+                currentLines.push({ text: "(MORE)", lineIndex: cursor, x: LEFT_CHARACTER_X, align: "LEFT", bold: false });
+                finishPage();
+                if (lastChar) {
+                  currentLines.push({ text: `${lastChar} (CONT'D)`, lineIndex: cursor++, x: LEFT_CHARACTER_X, align: "LEFT", bold: false });
+                }
+              } else {
+                finishPage();
+                if (lastChar) {
+                  currentLines.push({ text: `${lastChar} (CONT'D)`, lineIndex: cursor++, x: LEFT_CHARACTER_X, align: "LEFT", bold: false });
+                }
+              }
+            }
+          } else if (el.type === "TRANSITION") {
+            if (cursor > 0 && cursor + blank + wrapped.length > LINES_PER_PAGE) finishPage();
+            cursor += (cursor === 0 ? 0 : blankLinesBefore(el.type));
+            for (const line of wrapped) {
+              if (cursor >= LINES_PER_PAGE) finishPage();
+              currentLines.push({ text: line, lineIndex: cursor++, x: RIGHT_EDGE_X, align: "RIGHT", bold: false });
+            }
+            lastChar = null;
+          } else {
+            const isBold = el.type === "SHOT";
+            if (cursor > 0 && cursor + blank + 1 > LINES_PER_PAGE) finishPage();
+            cursor += (cursor === 0 ? 0 : blankLinesBefore(el.type));
+            for (const line of wrapped) {
+              if (cursor >= LINES_PER_PAGE) finishPage();
+              currentLines.push({ text: line, lineIndex: cursor++, x: LEFT_ACTION_X, align: "LEFT", bold: isBold });
+            }
+            lastChar = null;
+          }
+        }
+
+        if (currentLines.length || !pages.length) finishPage();
+        return { titlePage, pages };
+      }
+
+      /* Sanitize to WinAnsi/ASCII printable for standard PDF Type1 Courier */
+      function pdfEscape(str) {
+        return (str || "")
+          .replace(/[\u2018\u2019]/g, "'")
+          .replace(/[\u201C\u201D]/g, '"')
+          .replace(/[\u2013\u2014]/g, "-")
+          .replace(/\u2026/g, "...")
+          .replace(/[^\x20-\x7E]/g, " ")
+          .replace(/\\/g, "\\\\")
+          .replace(/\(/g, "\\(")
+          .replace(/\)/g, "\\)");
+      }
+
+      function drawTextCmd(text, x, yFromTop, bold = false, align = "LEFT") {
+        const clean = pdfEscape(text);
+        const rawLen = (text || "").length;
+        let drawX = x;
+        if (align === "RIGHT") drawX = x - rawLen * CHAR_W;
+        else if (align === "CENTER") drawX = x - (rawLen * CHAR_W) / 2;
+        const pdfY = PAGE_H - yFromTop; // PDF origin is bottom-left
+        const font = bold ? "/F2" : "/F1";
+        return `BT ${font} ${FONT_SIZE} Tf 1 0 0 1 ${drawX.toFixed(2)} ${pdfY.toFixed(2)} Tm (${clean}) Tj ET`;
+      }
+
+      function buildPdfBytes(project, includeTitlePage = true) {
+        const paginated = paginate(project, includeTitlePage);
+        const pageStreams = [];
+
+        // 1. Optional Title Page
+        if (paginated.titlePage) {
+          const tp = paginated.titlePage;
+          const cmds = [];
+          let y = 300;
+          for (const line of wrapText(tp.title, 48)) {
+            cmds.push(drawTextCmd(line, PAGE_W / 2, y, true, "CENTER"));
+            y += LINE_H * 1.2;
+          }
+          if (tp.author) {
+            y += LINE_H * 2;
+            cmds.push(drawTextCmd(tp.credit, PAGE_W / 2, y, false, "CENTER"));
+            y += LINE_H * 2;
+            cmds.push(drawTextCmd(tp.author, PAGE_W / 2, y, false, "CENTER"));
+          }
+          if (tp.contactInfo) {
+            const contactLines = tp.contactInfo.split("\n").flatMap(l => wrapText(l, 36));
+            let cy = PAGE_H - MARGIN_BOTTOM - (contactLines.length - 1) * LINE_H;
+            for (const line of contactLines) {
+              cmds.push(drawTextCmd(line, LEFT_ACTION_X, cy, false, "LEFT"));
+              cy += LINE_H;
+            }
+          }
+          if (tp.draftDate) {
+            cmds.push(drawTextCmd(tp.draftDate, RIGHT_EDGE_X, PAGE_H - MARGIN_BOTTOM, false, "RIGHT"));
+          }
+          pageStreams.push(cmds.join("\n"));
+        }
+
+        // 2. Script Pages
+        for (const page of paginated.pages) {
+          const cmds = [];
+          if (page.pageNumber > 1) {
+            cmds.push(drawTextCmd(`${page.pageNumber}.`, RIGHT_EDGE_X, 36, false, "RIGHT"));
+          }
+          for (const line of page.lines) {
+            const baselineY = MARGIN_TOP + (line.lineIndex + 1) * LINE_H;
+            cmds.push(drawTextCmd(line.text, line.x, baselineY, line.bold, line.align));
+          }
+          pageStreams.push(cmds.join("\n"));
+        }
+
+        // Assemble minimal valid PDF 1.4 with Courier (/F1) & Courier-Bold (/F2)
+        // Object 1: Catalog, Object 2: Pages, Object 3: Font F1, Object 4: Font F2
+        // Then for each page: Page obj + Content Stream obj
+        const objects = [];
+        objects[1] = "<< /Type /Catalog /Pages 2 0 R >>";
+        objects[3] = "<< /Type /Font /Subtype /Type1 /BaseFont /Courier /Encoding /WinAnsiEncoding >>";
+        objects[4] = "<< /Type /Font /Subtype /Type1 /BaseFont /Courier-Bold /Encoding /WinAnsiEncoding >>";
+
+        const pageObjIds = [];
+        let nextId = 5;
+        for (const streamStr of pageStreams) {
+          const pageId = nextId++;
+          const contentId = nextId++;
+          pageObjIds.push(pageId);
+          const byteLen = new TextEncoder().encode(streamStr).length;
+          objects[pageId] =
+            `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${PAGE_W} ${PAGE_H}] ` +
+            `/Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents ${contentId} 0 R >>`;
+          objects[contentId] = `<< /Length ${byteLen} >>\nstream\n${streamStr}\nendstream`;
+        }
+
+        objects[2] = `<< /Type /Pages /Kids [${pageObjIds.map(id => `${id} 0 R`).join(" ")}] /Count ${pageObjIds.length} >>`;
+
+        const parts = ["%PDF-1.4\n%\xE2\xE3\xCF\xD3\n"];
+        const offsets = [0];
+        let byteOffset = new TextEncoder().encode(parts[0]).length;
+
+        for (let id = 1; id < nextId; id++) {
+          offsets[id] = byteOffset;
+          const chunk = `${id} 0 obj\n${objects[id]}\nendobj\n`;
+          parts.push(chunk);
+          byteOffset += new TextEncoder().encode(chunk).length;
+        }
+
+        const xrefStart = byteOffset;
+        let xref = `xref\n0 ${nextId}\n0000000000 65535 f \n`;
+        for (let id = 1; id < nextId; id++) {
+          xref += String(offsets[id]).padStart(10, "0") + " 00000 n \n";
+        }
+        const trailer =
+          `trailer\n<< /Size ${nextId} /Root 1 0 R >>\nstartxref\n${xrefStart}\n%%EOF\n`;
+
+        parts.push(xref, trailer);
+        return {
+          bytes: new TextEncoder().encode(parts.join("")),
+          scriptPageCount: paginated.pages.length
+        };
+      }
+
+      return { paginate, buildPdfBytes, wrapText };
+    })();
+
+    /* =========================================================================
+       Application State & LocalStorage Persistence
+       ========================================================================= */
+    function createSampleProject() {
+      const now = Date.now();
+      return {
+        id: "proj_" + now,
+        title: "NIGHT SHIFT AT STATION 4",
+        credit: "Written by",
+        author: "Your Name",
+        draftDate: "First Draft",
+        contactInfo: "Offline Studio Draft",
+        synopsis: "A lone radio operator intercepts a signal from a decommissioned weather outpost.",
+        updatedAt: now,
+        elements: [
+          { id: "e1", type: "SCENE_HEADING", text: "INT. RADIO TOWER - NIGHT", sceneColorHex: 0xFF3D5A80, sceneSummary: "Maya catches an impossible distress ping on frequency 144.8." },
+          { id: "e2", type: "ACTION", text: "Rain lashes against the curved glass. Rows of analog meters glow amber in the dark. MAYA (30s), headset crooked, sips cold coffee." },
+          { id: "e3", type: "ACTION", text: "A sharp BEEP cuts through the static. An old green oscilloscope spikes." },
+          { id: "e4", type: "CHARACTER", text: "MAYA" },
+          { id: "e5", type: "PARENTHETICAL", text: "(leaning into the mic)" },
+          { id: "e6", type: "DIALOGUE", text: "Station Four here. Whoever is on one-four-four point eight, this channel was retired five years ago. Come in." },
+          { id: "e7", type: "CHARACTER", text: "VOICE (O.S.)" },
+          { id: "e8", type: "DIALOGUE", text: "Maya... don't shut the relay down. We're still up here." },
+          { id: "e9", type: "TRANSITION", text: "CUT TO:" },
+          { id: "e10", type: "SCENE_HEADING", text: "EXT. RIDGE ACCESS ROAD - NIGHT", sceneColorHex: 0xFF2A9D8F, sceneSummary: "Maya drives her utility truck up the flooded mountain road." },
+          { id: "e11", type: "ACTION", text: "Headlights slice through thick fog. A battered pickup splashes through runoff, climbing toward the silhouette of the old radar dome." },
+          { id: "e12", type: "CHARACTER", text: "MAYA" },
+          { id: "e13", type: "DIALOGUE", text: "Hold on. I'm ten minutes out." }
+        ]
+      };
+    }
+
+    let uidCounter = 1;
+    function newId(prefix = "el") { return `${prefix}_${Date.now()}_${uidCounter++}`; }
+
+    const state = {
+      projects: [],
+      activeProjectId: null,
+      activeTab: "SCRIPT",
+      focusedIndex: 0,
+      autocompleteIdx: 0,
+      dragSceneIndex: null
+    };
+
+    function loadProjects() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            state.projects = parsed;
+            state.activeProjectId = parsed[0].id;
+            return;
+          }
+        }
+      } catch (_) {}
+      const sample = createSampleProject();
+      state.projects = [sample];
+      state.activeProjectId = sample.id;
+      saveProjects();
+    }
+
+    function saveProjects() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state.projects));
+      } catch (e) {
+        showToast("Warning: LocalStorage quota exceeded");
+      }
+    }
+
+    function getActiveProject() {
+      return state.projects.find(p => p.id === state.activeProjectId) || state.projects[0];
+    }
+
+    function sanitizeFilename(raw) {
+      return (raw || "Screenplay").trim().replace(/[^a-zA-Z0-9._\- ]/g, "").replace(/\s+/g, "_").slice(0, 60) || "Screenplay";
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove("show"), 2600);
+    }
+
+    /* =========================================================================
+       Rendering
+       ========================================================================= */
+    function renderAll(focusAfter = false) {
+      const proj = getActiveProject();
+      if (!proj) return;
+      if (!proj.elements.length) {
+        proj.elements.push({ id: newId(), type: "SCENE_HEADING", text: "INT. ", sceneColorHex: 0xFF3D5A80, sceneSummary: "" });
+      }
+      state.focusedIndex = Math.max(0, Math.min(state.focusedIndex, proj.elements.length - 1));
+
+      const breakdown = ScriptAnalyzer.analyze(proj.elements);
+      const totalEighths = breakdown.scenes.reduce((a, s) => a + s.estimatedEighths, 0);
+      const estPages = totalEighths ? Math.max(1, Math.ceil(totalEighths / 8)) : Math.max(1, Math.ceil(proj.elements.length / 12));
+
+      // Topbar
+      document.getElementById("topbarTitle").textContent = (proj.title || "UNTITLED").toUpperCase();
+      document.getElementById("topbarMeta").textContent = `~${estPages} pg • ${breakdown.scenes.length} scenes • Saved offline`;
+
+      // Sidebar Projects
+      renderProjectsSidebar();
+
+      // Sidebar Scene Navigator
+      renderSceneNav(breakdown.scenes);
+
+      // Tabs visibility
+      document.querySelectorAll(".tab-btn").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.tab === state.activeTab);
+      });
+      document.getElementById("tabScript").classList.toggle("hidden", state.activeTab !== "SCRIPT");
+      document.getElementById("tabCards").classList.toggle("hidden", state.activeTab !== "CARDS");
+      document.getElementById("tabBreakdown").classList.toggle("hidden", state.activeTab !== "BREAKDOWN");
+
+      if (state.activeTab === "SCRIPT") {
+        renderElementPills();
+        renderScriptSheet(proj, breakdown, focusAfter);
+      } else if (state.activeTab === "CARDS") {
+        renderIndexCards(proj, breakdown.scenes);
+      } else if (state.activeTab === "BREAKDOWN") {
+        renderBreakdown(breakdown, estPages);
+      }
+    }
+
+    function renderProjectsSidebar() {
+      const container = document.getElementById("projectsList");
+      container.innerHTML = "";
+      state.projects.forEach(p => {
+        const div = document.createElement("div");
+        div.className = "project-item" + (p.id === state.activeProjectId ? " active" : "");
+        const sceneCount = (p.elements || []).filter(e => e.type === "SCENE_HEADING").length;
+        div.innerHTML = `
+          <div class="project-item-info">
+            <div class="project-item-title">${escapeHtml((p.title || "UNTITLED").toUpperCase())}</div>
+            <div class="project-item-sub">${sceneCount} scenes • ${(p.elements || []).length} blocks</div>
+          </div>
+          <div class="project-item-actions">
+            <button class="mini-icon-btn" title="Duplicate" data-action="dup">⧉</button>
+            <button class="mini-icon-btn danger" title="Delete" data-action="del">✕</button>
+          </div>
+        `;
+        div.addEventListener("click", (e) => {
+          const action = e.target.dataset?.action;
+          if (action === "dup") {
+            e.stopPropagation();
+            const copy = JSON.parse(JSON.stringify(p));
+            copy.id = newId("proj");
+            copy.title = `${p.title} (Copy)`;
+            copy.updatedAt = Date.now();
+            state.projects.unshift(copy);
+            state.activeProjectId = copy.id;
+            state.focusedIndex = 0;
+            saveProjects();
+            renderAll();
+            showToast("Screenplay duplicated");
+            return;
+          }
+          if (action === "del") {
+            e.stopPropagation();
+            if (state.projects.length === 1) {
+              showToast("Create another script before deleting the last one");
+              return;
+            }
+            if (confirm(`Permanently delete "${p.title}"?`)) {
+              state.projects = state.projects.filter(x => x.id !== p.id);
+              if (state.activeProjectId === p.id) state.activeProjectId = state.projects[0].id;
+              state.focusedIndex = 0;
+              saveProjects();
+              renderAll();
+              showToast("Screenplay deleted");
+            }
+            return;
+          }
+          state.activeProjectId = p.id;
+          state.focusedIndex = 0;
+          renderAll(true);
+        });
+        container.appendChild(div);
+      });
+    }
+
+    function renderSceneNav(scenes) {
+      document.getElementById("sceneCountBadge").textContent = scenes.length;
+      const list = document.getElementById("sceneNavList");
+      list.innerHTML = "";
+      if (!scenes.length) {
+        list.innerHTML = `<div style="padding:10px;font-size:12px;color:var(--text-muted);">No scenes yet. Add a Scene Heading.</div>`;
+        return;
+      }
+      scenes.forEach((sc, i) => {
+        const item = document.createElement("div");
+        item.className = "scene-nav-item";
+        item.style.borderLeftColor = colorHexIntToCss(sc.headingElement.sceneColorHex, i);
+        item.innerHTML = `
+          <span class="scene-nav-num">${sc.sceneNumber}.</span>
+          <span class="scene-nav-text">${escapeHtml(sc.headingText)}</span>
+          <span class="scene-nav-len">${sc.formattedLength}</span>
+        `;
+        item.addEventListener("click", () => jumpToElement(sc.startIndex));
+        list.appendChild(item);
+      });
+    }
+
+    function renderElementPills() {
+      const proj = getActiveProject();
+      const activeEl = proj.elements[state.focusedIndex];
+      const activeType = activeEl ? activeEl.type : "ACTION";
+      const container = document.getElementById("elementTypePills");
+      container.innerHTML = "";
+      ELEMENT_TYPES.forEach(t => {
+        const btn = document.createElement("button");
+        btn.className = "el-pill" + (t.id === activeType ? " active" : "");
+        btn.innerHTML = `${t.label} <kbd>^${t.key}</kbd>`;
+        btn.title = `${t.full} (Ctrl+${t.key})`;
+        btn.addEventListener("click", () => setFocusedBlockType(t.id));
+        container.appendChild(btn);
+      });
+    }
+
+    function autoSizeTextarea(ta) {
+      ta.style.height = "auto";
+      ta.style.height = ta.scrollHeight + "px";
+    }
+
+    function renderScriptSheet(proj, breakdown, focusAfter = false) {
+      const sheet = document.getElementById("paperSheet");
+      sheet.innerHTML = "";
+
+      const sceneNumByIndex = new Map();
+      breakdown.scenes.forEach(sc => sceneNumByIndex.set(sc.startIndex, sc.sceneNumber));
+
+      proj.elements.forEach((el, index) => {
+        const wrap = document.createElement("div");
+        wrap.className = "script-block-wrap" + (index === state.focusedIndex ? " focused" : "");
+        wrap.dataset.type = el.type;
+        wrap.dataset.index = index;
+
+        const badge = document.createElement("div");
+        badge.className = "script-block-badge";
+        const scNum = sceneNumByIndex.get(index);
+        badge.textContent = scNum ? `SCENE ${scNum}` : (TYPE_MAP[el.type]?.label || el.type);
+        wrap.appendChild(badge);
+
+        const ta = document.createElement("textarea");
+        ta.className = "script-input";
+        ta.rows = 1;
+        ta.value = el.text || "";
+        ta.placeholder = TYPE_MAP[el.type]?.placeholder || "";
+        ta.spellcheck = el.type === "ACTION" || el.type === "DIALOGUE";
+
+        ta.addEventListener("focus", () => {
+          if (state.focusedIndex !== index) {
+            state.focusedIndex = index;
+            state.autocompleteIdx = 0;
+            updateFocusVisuals();
+          }
+          renderAutocomplete(wrap, el);
+        });
+
+        ta.addEventListener("input", () => {
+          const isAllCaps = TYPE_MAP[el.type]?.allCaps;
+          if (isAllCaps) {
+            const pos = ta.selectionStart;
+            const upper = ta.value.toUpperCase();
+            if (ta.value !== upper) {
+              ta.value = upper;
+              ta.setSelectionRange(pos, pos);
+            }
+          }
+          el.text = ta.value;
+          proj.updatedAt = Date.now();
+          autoSizeTextarea(ta);
+          saveProjects();
+          refreshLiveMetadata();
+          state.autocompleteIdx = 0;
+          renderAutocomplete(wrap, el);
+        });
+
+        ta.addEventListener("keydown", (e) => handleEditorKeydown(e, index, ta, wrap));
+
+        wrap.appendChild(ta);
+        sheet.appendChild(wrap);
+        autoSizeTextarea(ta);
+
+        if (focusAfter && index === state.focusedIndex) {
+          requestAnimationFrame(() => {
+            ta.focus();
+            ta.setSelectionRange(ta.value.length, ta.value.length);
+            ta.scrollIntoView({ block: "nearest", behavior: "smooth" });
+          });
+        }
+      });
+    }
+
+    function updateFocusVisuals() {
+      document.querySelectorAll(".script-block-wrap").forEach((w, idx) => {
+        w.classList.toggle("focused", idx === state.focusedIndex);
+        const existingAc = w.querySelector(".autocomplete-box");
+        if (existingAc && idx !== state.focusedIndex) existingAc.remove();
+      });
+      renderElementPills();
+    }
+
+    function refreshLiveMetadata() {
+      const proj = getActiveProject();
+      const breakdown = ScriptAnalyzer.analyze(proj.elements);
+      const totalEighths = breakdown.scenes.reduce((a, s) => a + s.estimatedEighths, 0);
+      const estPages = totalEighths ? Math.max(1, Math.ceil(totalEighths / 8)) : 1;
+      document.getElementById("topbarMeta").textContent = `~${estPages} pg • ${breakdown.scenes.length} scenes • Saved offline`;
+      renderSceneNav(breakdown.scenes);
+    }
+
+    function renderAutocomplete(wrap, el) {
+      const old = wrap.querySelector(".autocomplete-box");
+      if (old) old.remove();
+      const proj = getActiveProject();
+      const suggestions = ScriptAnalyzer.autocompleteSuggestions(el.type, el.text, proj.elements);
+      if (!suggestions.length) return;
+
+      const box = document.createElement("div");
+      box.className = "autocomplete-box";
+      suggestions.forEach((sug, idx) => {
+        const item = document.createElement("div");
+        item.className = "autocomplete-item" + (idx === state.autocompleteIdx ? " selected" : "");
+        item.textContent = sug;
+        item.addEventListener("mousedown", (e) => {
+          e.preventDefault();
+          applySuggestion(sug);
+        });
+        box.appendChild(item);
+      });
+      wrap.appendChild(box);
+    }
+
+    function applySuggestion(sug) {
+      const proj = getActiveProject();
+      const el = proj.elements[state.focusedIndex];
+      if (!el) return;
+      el.text = TYPE_MAP[el.type]?.allCaps ? sug.toUpperCase() : sug;
+      proj.updatedAt = Date.now();
+      saveProjects();
+      renderAll(true);
+    }
+
+    function handleEditorKeydown(e, index, ta, wrap) {
+      const proj = getActiveProject();
+      const el = proj.elements[index];
+      const acBox = wrap.querySelector(".autocomplete-box");
+      const acItems = acBox ? Array.from(acBox.querySelectorAll(".autocomplete-item")) : [];
+
+      // Ctrl/Cmd + 1..7 to switch block type directly
+      if ((e.ctrlKey || e.metaKey) && e.key >= "1" && e.key <= "7") {
+        e.preventDefault();
+        const target = ELEMENT_TYPES[parseInt(e.key, 10) - 1];
+        if (target) setFocusedBlockType(target.id);
+        return;
+      }
+
+      // Escape closes autocomplete
+      if (e.key === "Escape" && acBox) {
+        e.preventDefault();
+        acBox.remove();
+        return;
+      }
+
+      // Tab cycles type (or accepts autocomplete if text is partially typed and suggestions match)
+      if (e.key === "Tab") {
+        e.preventDefault();
+        if (acItems.length > 0 && el.text.trim().length > 0) {
+          applySuggestion(acItems[state.autocompleteIdx]?.textContent || acItems[0].textContent);
+        } else {
+          setFocusedBlockType(nextOnTab(el.type, e.shiftKey));
+        }
+        return;
+      }
+
+      // Enter creates next screenplay block (Shift+Enter inserts soft newline)
+      if (e.key === "Enter" && !e.shiftKey) {
+        e.preventDefault();
+        const cursor = ta.selectionStart;
+        const before = ta.value.slice(0, cursor);
+        const after = ta.value.slice(cursor);
+        const nextType = nextOnEnter(el.type);
+        el.text = TYPE_MAP[el.type]?.allCaps ? before.toUpperCase() : before;
+        const newBlock = {
+          id: newId(),
+          type: nextType,
+          text: TYPE_MAP[nextType]?.allCaps ? after.toUpperCase() : after,
+          sceneColorHex: nextType === "SCENE_HEADING"
+            ? cssToColorHexInt(INDEX_CARD_COLORS[proj.elements.filter(x => x.type === "SCENE_HEADING").length % INDEX_CARD_COLORS.length])
+            : null,
+          sceneSummary: ""
+        };
+        proj.elements.splice(index + 1, 0, newBlock);
+        proj.updatedAt = Date.now();
+        state.focusedIndex = index + 1;
+        saveProjects();
+        renderAll(true);
+        return;
+      }
+
+      // Backspace on empty block deletes it and moves up
+      if (e.key === "Backspace" && ta.value === "" && proj.elements.length > 1) {
+        e.preventDefault();
+        proj.elements.splice(index, 1);
+        proj.updatedAt = Date.now();
+        state.focusedIndex = Math.max(0, index - 1);
+        saveProjects();
+        renderAll(true);
+        return;
+      }
+
+      // ArrowUp / ArrowDown across blocks
+      if (e.key === "ArrowUp" && ta.selectionStart === 0 && index > 0) {
+        e.preventDefault();
+        state.focusedIndex = index - 1;
+        const prevTa = document.querySelector(`.script-block-wrap[data-index="${index - 1}"] textarea`);
+        if (prevTa) { prevTa.focus(); prevTa.setSelectionRange(prevTa.value.length, prevTa.value.length); }
+        return;
+      }
+      if (e.key === "ArrowDown" && ta.selectionStart === ta.value.length && index < proj.elements.length - 1) {
+        e.preventDefault();
+        state.focusedIndex = index + 1;
+        const nextTa = document.querySelector(`.script-block-wrap[data-index="${index + 1}"] textarea`);
+        if (nextTa) { nextTa.focus(); nextTa.setSelectionRange(0, 0); }
+      }
+    }
+
+    function setFocusedBlockType(newType) {
+      const proj = getActiveProject();
+      const el = proj.elements[state.focusedIndex];
+      if (!el || el.type === newType) return;
+      el.type = newType;
+      if (TYPE_MAP[newType]?.allCaps) el.text = (el.text || "").toUpperCase();
+      if (newType === "SCENE_HEADING" && !el.sceneColorHex) {
+        el.sceneColorHex = cssToColorHexInt(INDEX_CARD_COLORS[0]);
+      }
+      proj.updatedAt = Date.now();
+      saveProjects();
+      renderAll(true);
+    }
+
+    function jumpToElement(index) {
+      state.activeTab = "SCRIPT";
+      state.focusedIndex = index;
+      renderAll(true);
+    }
+
+    /* =========================================================================
+       Index Cards View (with HTML5 Drag-and-Drop Scene Reordering)
+       ========================================================================= */
+    function renderIndexCards(proj, scenes) {
+      const grid = document.getElementById("cardsGrid");
+      grid.innerHTML = "";
+      if (!scenes.length) {
+        grid.innerHTML = `<div style="color:var(--text-muted);font-size:14px;">No scenes yet. Click "+ Add Scene Card" to start outlining.</div>`;
+        return;
+      }
+      scenes.forEach((sc, idx) => {
+        const accent = colorHexIntToCss(sc.headingElement.sceneColorHex, idx);
+        const card = document.createElement("div");
+        card.className = "index-card";
+        card.draggable = true;
+
+        card.addEventListener("dragstart", () => { state.dragSceneIndex = idx; });
+        card.addEventListener("dragover", (e) => { e.preventDefault(); card.classList.add("drag-over"); });
+        card.addEventListener("dragleave", () => card.classList.remove("drag-over"));
+        card.addEventListener("drop", (e) => {
+          e.preventDefault();
+          card.classList.remove("drag-over");
+          if (state.dragSceneIndex !== null && state.dragSceneIndex !== idx) {
+            proj.elements = ScriptAnalyzer.reorderScene(proj.elements, state.dragSceneIndex, idx);
+            proj.updatedAt = Date.now();
+            saveProjects();
+            renderAll();
+            showToast(`Moved Scene ${state.dragSceneIndex + 1} to position ${idx + 1}`);
+          }
+          state.dragSceneIndex = null;
+        });
+
+        card.innerHTML = `
+          <div class="index-card-stripe" style="background:${accent};"></div>
+          <div class="index-card-body">
+            <div class="index-card-top">
+              <div style="display:flex;align-items:center;gap:8px;">
+                <span class="scene-badge" style="background:${accent}22;color:${accent};">SC ${sc.sceneNumber}</span>
+                <span style="font-size:11.5px;color:var(--text-muted);">${sc.formattedLength}</span>
+              </div>
+              <div style="display:flex;gap:2px;">
+                <button class="mini-icon-btn" title="Move left / up" data-act="up" ${idx === 0 ? "disabled" : ""}>↑</button>
+                <button class="mini-icon-btn" title="Move right / down" data-act="down" ${idx === scenes.length - 1 ? "disabled" : ""}>↓</button>
+                <button class="mini-icon-btn" title="Edit card" data-act="edit">✎</button>
+              </div>
+            </div>
+            <div class="index-card-heading" data-act="jump">${escapeHtml(sc.headingText)}</div>
+            <div class="index-card-summary">${
+              sc.headingElement.sceneSummary
+                ? escapeHtml(sc.headingElement.sceneSummary)
+                : `<span style="opacity:0.55;">Click ✎ to add beat notes...</span>`
+            }</div>
+            ${sc.characters.length ? `<div class="pill-row">${sc.characters.map(c => `<span class="chip">${escapeHtml(c)}</span>`).join("")}</div>` : ""}
+          </div>
+        `;
+
+        card.addEventListener("click", (e) => {
+          const act = e.target.dataset?.act;
+          if (act === "jump") jumpToElement(sc.startIndex);
+          else if (act === "up" && idx > 0) {
+            proj.elements = ScriptAnalyzer.reorderScene(proj.elements, idx, idx - 1);
+            saveProjects(); renderAll();
+          } else if (act === "down" && idx < scenes.length - 1) {
+            proj.elements = ScriptAnalyzer.reorderScene(proj.elements, idx, idx + 1);
+            saveProjects(); renderAll();
+          } else if (act === "edit") {
+            openSceneCardModal(sc);
+          }
+        });
+
+        grid.appendChild(card);
+      });
+    }
+
+    /* =========================================================================
+       Breakdown View
+       ========================================================================= */
+    function renderBreakdown(breakdown, estPages) {
+      const el = document.getElementById("tabBreakdown");
+      el.innerHTML = `
+        <div class="stats-grid">
+          <div class="stat-card"><div class="stat-val">~${estPages}</div><div class="stat-lbl">Est. Pages</div></div>
+          <div class="stat-card"><div class="stat-val">${breakdown.scenes.length}</div><div class="stat-lbl">Scenes</div></div>
+          <div class="stat-card"><div class="stat-val">${breakdown.characters.length}</div><div class="stat-lbl">Characters</div></div>
+          <div class="stat-card"><div class="stat-val">${breakdown.locations.length}</div><div class="stat-lbl">Locations</div></div>
+          <div class="stat-card"><div class="stat-val">${breakdown.interiorSceneCount}</div><div class="stat-lbl">Interior (INT)</div></div>
+          <div class="stat-card"><div class="stat-val">${breakdown.exteriorSceneCount}</div><div class="stat-lbl">Exterior (EXT)</div></div>
+        </div>
+        <div class="breakdown-cols">
+          <div class="breakdown-panel">
+            <h3>Characters (${breakdown.characters.length})</h3>
+            ${breakdown.characters.length ? breakdown.characters.map(c => `
+              <div class="breakdown-row">
+                <div class="breakdown-row-head">
+                  <span>${escapeHtml(c.name)}</span>
+                  <span style="color:var(--primary);font-family:var(--sans);font-size:12px;">${c.dialogueCount} cue${c.dialogueCount === 1 ? "" : "s"}</span>
+                </div>
+                <div class="pill-row">
+                  ${c.sceneNumbers.map(sn => `<span class="chip clickable" data-jump-scene="${sn}">Scene ${sn}</span>`).join("")}
+                </div>
+              </div>
+            `).join("") : `<p style="font-size:13px;color:var(--text-muted);">No speaking characters yet.</p>`}
+          </div>
+          <div class="breakdown-panel">
+            <h3>Locations (${breakdown.locations.length})</h3>
+            ${breakdown.locations.length ? breakdown.locations.map(l => `
+              <div class="breakdown-row">
+                <div class="breakdown-row-head">
+                  <span>${escapeHtml(l.location)}</span>
+                  <span style="color:var(--secondary);font-family:var(--sans);font-size:11.5px;">${escapeHtml(l.intExtTags.join("/"))}</span>
+                </div>
+                <div class="pill-row">
+                  ${l.sceneNumbers.map(sn => `<span class="chip clickable" data-jump-scene="${sn}">Scene ${sn}</span>`).join("")}
+                </div>
+              </div>
+            `).join("") : `<p style="font-size:13px;color:var(--text-muted);">Add Scene Headings (e.g. INT. OFFICE - DAY) to populate locations.</p>`}
+          </div>
+        </div>
+      `;
+
+      el.querySelectorAll("[data-jump-scene]").forEach(chip => {
+        chip.addEventListener("click", () => {
+          const sn = parseInt(chip.dataset.jumpScene, 10);
+          const sc = breakdown.scenes.find(s => s.sceneNumber === sn);
+          if (sc) jumpToElement(sc.startIndex);
+        });
+      });
+    }
+
+    /* =========================================================================
+       Modals (Title Page, New Project, Edit/Add Scene Card)
+       ========================================================================= */
+    function openModal(html, onBind) {
+      const backdrop = document.getElementById("modalBackdrop");
+      const content = document.getElementById("modalContent");
+      content.innerHTML = html;
+      backdrop.classList.remove("hidden");
+      onBind(content, () => backdrop.classList.add("hidden"));
+    }
+
+    function openTitlePageModal() {
+      const proj = getActiveProject();
+      openModal(`
+        <h2>Title Page & Project Info</h2>
+        <div class="field"><label>Screenplay Title</label><input id="mTitle" value="${escapeAttr(proj.title)}" /></div>
+        <div class="field"><label>Credit Line</label><input id="mCredit" value="${escapeAttr(proj.credit || "Written by")}" /></div>
+        <div class="field"><label>Author</label><input id="mAuthor" value="${escapeAttr(proj.author || "")}" /></div>
+        <div class="field"><label>Draft / Date (Bottom-Right of PDF)</label><input id="mDraft" value="${escapeAttr(proj.draftDate || "")}" /></div>
+        <div class="field"><label>Contact Info (Bottom-Left of PDF)</label><textarea id="mContact">${escapeHtml(proj.contactInfo || "")}</textarea></div>
+        <div class="field"><label>Logline / Synopsis (App Only)</label><textarea id="mSynopsis">${escapeHtml(proj.synopsis || "")}</textarea></div>
+        <div class="modal-actions">
+          <button class="btn" id="mCancel">Cancel</button>
+          <button class="btn btn-primary" id="mSave">Save</button>
+        </div>
+      `, (root, close) => {
+        root.querySelector("#mCancel").onclick = close;
+        root.querySelector("#mSave").onclick = () => {
+          proj.title = root.querySelector("#mTitle").value.trim() || "Untitled Screenplay";
+          proj.credit = root.querySelector("#mCredit").value.trim() || "Written by";
+          proj.author = root.querySelector("#mAuthor").value.trim();
+          proj.draftDate = root.querySelector("#mDraft").value.trim();
+          proj.contactInfo = root.querySelector("#mContact").value;
+          proj.synopsis = root.querySelector("#mSynopsis").value;
+          proj.updatedAt = Date.now();
+          saveProjects();
+          renderAll();
+          close();
+          showToast("Title page updated");
+        };
+      });
+    }
+
+    function openNewProjectModal() {
+      openModal(`
+        <h2>New Screenplay</h2>
+        <div class="field"><label>Title</label><input id="mTitle" placeholder="THE LAST SIGNAL" /></div>
+        <div class="field"><label>Author</label><input id="mAuthor" placeholder="Your Name" /></div>
+        <div class="field"><label>Draft Label / Date</label><input id="mDraft" value="First Draft" /></div>
+        <div class="field"><label>Logline (Optional)</label><textarea id="mSynopsis" placeholder="One-sentence premise..."></textarea></div>
+        <div class="modal-actions">
+          <button class="btn" id="mCancel">Cancel</button>
+          <button class="btn btn-primary" id="mCreate">Create</button>
+        </div>
+      `, (root, close) => {
+        root.querySelector("#mTitle").focus();
+        root.querySelector("#mCancel").onclick = close;
+        root.querySelector("#mCreate").onclick = () => {
+          const proj = {
+            id: newId("proj"),
+            title: root.querySelector("#mTitle").value.trim() || "Untitled Screenplay",
+            credit: "Written by",
+            author: root.querySelector("#mAuthor").value.trim(),
+            draftDate: root.querySelector("#mDraft").value.trim(),
+            contactInfo: "",
+            synopsis: root.querySelector("#mSynopsis").value.trim(),
+            updatedAt: Date.now(),
+            elements: [
+              { id: newId(), type: "SCENE_HEADING", text: "INT. ", sceneColorHex: 0xFF3D5A80, sceneSummary: "" },
+              { id: newId(), type: "ACTION", text: "" }
+            ]
+          };
+          state.projects.unshift(proj);
+          state.activeProjectId = proj.id;
+          state.activeTab = "SCRIPT";
+          state.focusedIndex = 0;
+          saveProjects();
+          renderAll(true);
+          close();
+          showToast("New screenplay created");
+        };
+      });
+    }
+
+    function openSceneCardModal(existingScene = null) {
+      const proj = getActiveProject();
+      let selectedColor = existingScene
+        ? colorHexIntToCss(existingScene.headingElement.sceneColorHex, existingScene.sceneNumber - 1)
+        : INDEX_CARD_COLORS[proj.elements.filter(e => e.type === "SCENE_HEADING").length % INDEX_CARD_COLORS.length];
+
+      openModal(`
+        <h2>${existingScene ? `Edit Scene ${existingScene.sceneNumber}` : "New Scene Card"}</h2>
+        <div class="field"><label>Scene Heading</label><input id="mHead" value="${escapeAttr(existingScene ? existingScene.headingElement.text : "INT. ")}" /></div>
+        <div class="field"><label>Beat / Synopsis Note</label><textarea id="mSum" placeholder="What happens in this scene?">${escapeHtml(existingScene ? existingScene.headingElement.sceneSummary || "" : "")}</textarea></div>
+        <div class="field">
+          <label>Card Color</label>
+          <div class="color-swatches" id="mSwatches">
+            ${INDEX_CARD_COLORS.map(c => `<div class="swatch ${c.toUpperCase() === selectedColor.toUpperCase() ? "selected" : ""}" data-color="${c}" style="background:${c};"></div>`).join("")}
+          </div>
+        </div>
+        <div class="modal-actions">
+          <button class="btn" id="mCancel">Cancel</button>
+          <button class="btn btn-primary" id="mSave">Save</button>
+        </div>
+      `, (root, close) => {
+        const headIn = root.querySelector("#mHead");
+        headIn.addEventListener("input", () => { headIn.value = headIn.value.toUpperCase(); });
+        root.querySelectorAll(".swatch").forEach(sw => {
+          sw.onclick = () => {
+            selectedColor = sw.dataset.color;
+            root.querySelectorAll(".swatch").forEach(x => x.classList.toggle("selected", x === sw));
+          };
+        });
+        root.querySelector("#mCancel").onclick = close;
+        root.querySelector("#mSave").onclick = () => {
+          const heading = headIn.value.trim().toUpperCase() || "INT. NEW SCENE - DAY";
+          const summary = root.querySelector("#mSum").value.trim();
+          const colorInt = cssToColorHexInt(selectedColor);
+          if (existingScene) {
+            existingScene.headingElement.text = heading;
+            existingScene.headingElement.sceneSummary = summary;
+            existingScene.headingElement.sceneColorHex = colorInt;
+          } else {
+            proj.elements.push(
+              { id: newId(), type: "SCENE_HEADING", text: heading, sceneColorHex: colorInt, sceneSummary: summary },
+              { id: newId(), type: "ACTION", text: "" }
+            );
+          }
+          proj.updatedAt = Date.now();
+          saveProjects();
+          renderAll();
+          close();
+        };
+      });
+    }
+
+    /* =========================================================================
+       Export PDF & Android-Compatible JSON Backup
+       ========================================================================= */
+    function downloadBlob(blob, filename) {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    function exportCurrentPdf() {
+      const proj = getActiveProject();
+      if (!proj) return;
+      const { bytes, scriptPageCount } = ScreenplayPdfEngine.buildPdfBytes(proj, true);
+      const blob = new Blob([bytes], { type: "application/pdf" });
+      downloadBlob(blob, `${sanitizeFilename(proj.title)}.pdf`);
+      showToast(`Exported PDF (${scriptPageCount} script page${scriptPageCount === 1 ? "" : "s"})`);
+    }
+
+    function exportCurrentJson() {
+      const proj = getActiveProject();
+      if (!proj) return;
+      const dto = {
+        formatVersion: 1,
+        title: proj.title,
+        credit: proj.credit || "Written by",
+        author: proj.author || "",
+        draftDate: proj.draftDate || "",
+        contactInfo: proj.contactInfo || "",
+        synopsis: proj.synopsis || "",
+        elements: proj.elements.map(e => ({
+          type: e.type,
+          text: e.text || "",
+          sceneColorHex: e.sceneColorHex ?? null,
+          sceneSummary: e.sceneSummary || ""
+        }))
+      };
+      const blob = new Blob([JSON.stringify(dto, null, 2)], { type: "application/json" });
+      downloadBlob(blob, `${sanitizeFilename(proj.title)}_backup.json`);
+      showToast("Exported Android-compatible .json backup");
+    }
+
+    function importJsonFile(file) {
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const dto = JSON.parse(String(reader.result));
+          if (!dto || !Array.isArray(dto.elements)) throw new Error("Invalid backup structure");
+          const proj = {
+            id: newId("proj"),
+            title: dto.title || "Imported Screenplay",
+            credit: dto.credit || "Written by",
+            author: dto.author || "",
+            draftDate: dto.draftDate || "",
+            contactInfo: dto.contactInfo || "",
+            synopsis: dto.synopsis || "",
+            updatedAt: Date.now(),
+            elements: dto.elements.map(e => ({
+              id: newId(),
+              type: TYPE_MAP[e.type] ? e.type : "ACTION",
+              text: e.text || "",
+              sceneColorHex: e.sceneColorHex ?? null,
+              sceneSummary: e.sceneSummary || ""
+            }))
+          };
+          state.projects.unshift(proj);
+          state.activeProjectId = proj.id;
+          state.activeTab = "SCRIPT";
+          state.focusedIndex = 0;
+          saveProjects();
+          renderAll(true);
+          showToast(`Imported "${proj.title}"`);
+        } catch (err) {
+          showToast("Import failed: " + err.message);
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function escapeHtml(s) {
+      return String(s || "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    }
+    function escapeAttr(s) { return escapeHtml(s); }
+
+    /* =========================================================================
+       Wire Event Listeners & Boot
+       ========================================================================= */
+    function initTheme() {
+      const saved = localStorage.getItem(THEME_KEY);
+      if (saved === "dark" || (!saved && window.matchMedia("(prefers-color-scheme: dark)").matches)) {
+        document.documentElement.setAttribute("data-theme", "dark");
+      }
+    }
+
+    document.getElementById("btnToggleTheme").onclick = () => {
+      const isDark = document.documentElement.getAttribute("data-theme") === "dark";
+      const next = isDark ? "light" : "dark";
+      document.documentElement.setAttribute("data-theme", next);
+      localStorage.setItem(THEME_KEY, next);
+    };
+
+    document.getElementById("btnToggleSidebar").onclick = () => {
+      document.getElementById("workspaceGrid").classList.toggle("sidebar-collapsed");
+    };
+
+    document.querySelectorAll(".tab-btn").forEach(btn => {
+      btn.onclick = () => {
+        state.activeTab = btn.dataset.tab;
+        renderAll(false);
+      };
+    });
+
+    document.getElementById("btnTitlePage").onclick = openTitlePageModal;
+    document.getElementById("btnOpenTitlePage").onclick = openTitlePageModal;
+    document.getElementById("btnNewProject").onclick = openNewProjectModal;
+    document.getElementById("btnAddSceneCard").onclick = () => openSceneCardModal(null);
+    document.getElementById("btnExportPdf").onclick = exportCurrentPdf;
+    document.getElementById("btnBackupJson").onclick = exportCurrentJson;
+
+    document.getElementById("btnImportJson").onclick = () => {
+      document.getElementById("jsonFileInput").value = "";
+      document.getElementById("jsonFileInput").click();
+    };
+    document.getElementById("jsonFileInput").onchange = (e) => {
+      if (e.target.files?.[0]) importJsonFile(e.target.files[0]);
+    };
+
+    document.getElementById("btnCycleType").onclick = () => {
+      const proj = getActiveProject();
+      const el = proj.elements[state.focusedIndex];
+      if (el) setFocusedBlockType(nextOnTab(el.type, false));
+    };
+
+    document.getElementById("btnInsertBlock").onclick = () => {
+      const proj = getActiveProject();
+      const cur = proj.elements[state.focusedIndex];
+      const nextType = cur ? nextOnEnter(cur.type) : "SCENE_HEADING";
+      proj.elements.splice(state.focusedIndex + 1, 0, {
+        id: newId(),
+        type: nextType,
+        text: "",
+        sceneColorHex: nextType === "SCENE_HEADING" ? cssToColorHexInt(INDEX_CARD_COLORS[0]) : null,
+        sceneSummary: ""
+      });
+      state.focusedIndex++;
+      saveProjects();
+      renderAll(true);
+    };
+
+    document.getElementById("btnDeleteBlock").onclick = () => {
+      const proj = getActiveProject();
+      if (proj.elements.length === 1) {
+        proj.elements[0].text = "";
+      } else {
+        proj.elements.splice(state.focusedIndex, 1);
+        state.focusedIndex = Math.max(0, state.focusedIndex - 1);
+      }
+      saveProjects();
+      renderAll(true);
+    };
+
+    document.getElementById("modalBackdrop").onclick = (e) => {
+      if (e.target.id === "modalBackdrop") e.target.classList.add("hidden");
+    };
+
+    // Global desktop shortcuts: Ctrl+P -> Export PDF, Ctrl+S -> Saved toast
+    window.addEventListener("keydown", (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "p") {
+        e.preventDefault();
+        exportCurrentPdf();
+      } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") {
+        e.preventDefault();
+        saveProjects();
+        showToast("All changes saved locally");
+      }
+    });
+
+    initTheme();
+    loadProjects();
+    renderAll(false);
+  </script>
+</body>
+</html>
